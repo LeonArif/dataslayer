@@ -1,0 +1,4 @@
+# Tambahan untuk model asli (MODEL_BACKEND=dinov3). Pasang setelah requirements.txt.
+# Untuk GPU, pasang torch dari index CUDA yang sesuai: https://pytorch.org/get-started/locally/
+torch>=2.4
+timm>=1.0.20  # arsitektur DINOv3 ada di timm versi baru

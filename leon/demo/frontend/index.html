@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Data Slayer 4.0 · Demo Deteksi Kecurangan Ujian</title>
+  <meta name="description" content="Demo inferensi model deteksi kecurangan ujian Data Slayer 4.0: unggah satu detik video, model memprediksi normal atau cheat.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/sections.css">
+  <script src="config.js"></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#demo">Lewati ke demo</a>
+
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="Data Slayer 4.0, beranda">
+      <span class="brand-mark" aria-hidden="true">DS</span>
+      <span class="brand-text">Data Slayer <em>4.0</em></span>
+    </a>
+    <nav aria-label="Utama">
+      <a href="#demo">Demo</a>
+      <a href="#cara-kerja">Cara kerja</a>
+      <a href="#model">Model</a>
+    </nav>
+    <a class="btn btn-yellow btn-sm" href="#demo">Coba sekarang</a>
+  </header>
+
+  <main id="top">
+    <div class="sky" aria-hidden="true">
+      <svg class="sparkle s1" viewBox="0 0 24 24"><path d="M12 0C12.8 7 17 11.2 24 12c-7 .8-11.2 5-12 12-.8-7-5-11.2-12-12 7-.8 11.2-5 12-12Z"/></svg>
+      <svg class="sparkle s2 yellow" viewBox="0 0 24 24"><path d="M12 0C12.8 7 17 11.2 24 12c-7 .8-11.2 5-12 12-.8-7-5-11.2-12-12 7-.8 11.2-5 12-12Z"/></svg>
+      <svg class="sparkle s3" viewBox="0 0 24 24"><path d="M12 0C12.8 7 17 11.2 24 12c-7 .8-11.2 5-12 12-.8-7-5-11.2-12-12 7-.8 11.2-5 12-12Z"/></svg>
+      <svg class="sparkle s4 yellow" viewBox="0 0 24 24"><path d="M12 0C12.8 7 17 11.2 24 12c-7 .8-11.2 5-12 12-.8-7-5-11.2-12-12 7-.8 11.2-5 12-12Z"/></svg>
+      <div class="cloud c1"></div>
+      <div class="cloud c2"></div>
+    </div>
+
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Demo inferensi · Data Slayer 4.0</p>
+        <h1>Mendeteksi kecurangan ujian dari satu detik video.</h1>
+        <p class="lead">Unggah klip 1 detik (30 frame) seorang peserta ujian. Model membaca gerak kepala, tangan, dan pandangannya, lalu menebak apakah ia sedang berperilaku normal atau berbuat curang.</p>
+        <div class="hero-actions">
+          <a class="btn btn-green" href="#demo">Coba demo</a>
+          <a class="btn btn-ghost" href="#cara-kerja">Lihat cara kerjanya</a>
+        </div>
+      </div>
+
+      <div class="hero-art" aria-hidden="true">
+        <div class="win hero-win hw-1">
+          <div class="win-bar"><span class="win-title">8 aksi</span><span class="dots"><i class="y"></i><i class="o"></i><i class="r"></i></span></div>
+          <ul class="mini-list">
+            <li><b class="tag-bad">cheat</b> Looking under the desk</li>
+            <li><b class="tag-bad">cheat</b> Reading hidden notes</li>
+            <li><b class="tag-bad">cheat</b> Repeated peeking</li>
+            <li><b class="tag-bad">cheat</b> Using smartwatch</li>
+            <li><b class="tag-ok">normal</b> Writing answers</li>
+            <li><b class="tag-ok">normal</b> Thinking</li>
+            <li><b class="tag-ok">normal</b> Looking around</li>
+            <li><b class="tag-ok">normal</b> Checking smartwatch</li>
+          </ul>
+        </div>
+        <div class="win hero-win hw-2">
+          <div class="win-bar"><span class="win-title">1 detik = 30 frame</span><span class="dots"><i class="y"></i><i class="o"></i><i class="r"></i></span></div>
+          <div class="film"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="win hero-win hw-3">
+          <div class="win-bar"><span class="win-title">Hasil</span><span class="dots"><i class="y"></i><i class="o"></i><i class="r"></i></span></div>
+          <div class="hero-result"><span class="pill pill-ok">Normal</span><strong>12%</strong><small>probabilitas cheat</small></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DEMO -->
+    <section id="demo" class="section">
+      <div class="section-head">
+        <h2>Coba modelnya.</h2>
+        <p>Pilih sampel atau unggah klipmu sendiri. Video dipotong menjadi 30 frame berurutan dari detik yang kamu pilih, lalu diproses dengan format yang sama seperti data test kompetisi.</p>
+      </div>
+
+      <div class="win demo-win">
+        <div class="win-bar">
+          <span class="win-title">C:\DEMO\inferensi.exe</span>
+          <span class="model-chip" id="model-chip" data-state="loading"><span class="chip-dot"></span><span id="model-chip-text">Memeriksa model…</span></span>
+          <span class="dots"><i class="y"></i><i class="o"></i><i class="r"></i></span>
+        </div>
+
+        <div class="demo-grid">
+          <!-- kiri: masukan -->
+          <div class="pane pane-input">
+            <div class="tabs" role="tablist" aria-label="Sumber klip">
+              <button class="tab" role="tab" id="tab-upload" aria-selected="true" aria-controls="panel-upload">Unggah</button>
+              <button class="tab" role="tab" id="tab-sample" aria-selected="false" aria-controls="panel-sample" tabindex="-1">Sampel</button>
+            </div>
+
+            <div id="panel-upload" role="tabpanel" aria-labelledby="tab-upload">
+              <label class="dropzone" id="dropzone" for="file-input">
+                <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><path d="M8 34v4a2 2 0 0 0 2 2h28a2 2 0 0 0 2-2v-4M24 6v26M14 16 24 6l10 10" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <strong id="drop-title">Seret video ke sini atau klik untuk memilih</strong>
+                <span id="drop-hint">MP4, MOV, atau WebM · atau 30 gambar JPG/PNG</span>
+              </label>
+              <input id="file-input" type="file" multiple accept="video/*,image/jpeg,image/png,image/webp" hidden>
+              <div class="field" id="start-field" hidden>
+                <label for="start-input">Mulai dari detik</label>
+                <input id="start-input" type="number" min="0" step="0.5" value="0" inputmode="decimal">
+                <small id="start-hint">Model membaca 1 detik mulai dari titik ini.</small>
+              </div>
+            </div>
+
+            <div id="panel-sample" role="tabpanel" aria-labelledby="tab-sample" hidden>
+              <div class="samples" id="samples" aria-live="polite"></div>
+              <p class="muted small" id="samples-empty" hidden>Belum ada sampel di server. Taruh folder berisi 30 gambar <code>01.jpg … 30.jpg</code> di <code>samples/</code>.</p>
+            </div>
+
+            <button class="btn btn-green btn-lg" id="run-btn" type="button" disabled>
+              <span class="btn-label">Jalankan model</span>
+              <span class="spinner" aria-hidden="true"></span>
+            </button>
+            <p class="form-error" id="form-error" role="alert" hidden></p>
+          </div>
+
+          <!-- kanan: pratinjau + hasil -->
+          <div class="pane pane-output">
+            <div class="preview" id="preview">
+              <div class="preview-empty" id="preview-empty">
+                <svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true"><rect x="6" y="14" width="52" height="36" rx="6" fill="none" stroke="currentColor" stroke-width="3"/><path d="m26 24 14 8-14 8Z" fill="currentColor"/></svg>
+                <span>Pratinjau klip muncul di sini</span>
+              </div>
+              <video id="preview-video" muted loop playsinline controls hidden></video>
+              <img id="preview-img" alt="Pratinjau klip 1 detik" hidden>
+            </div>
+
+            <div class="result" id="result" aria-live="polite" hidden>
+              <div class="result-top">
+                <span class="pill" id="verdict-pill">—</span>
+                <div class="big-number"><strong id="cheat-pct">0%</strong><small>probabilitas cheat</small></div>
+              </div>
+              <div class="meter" role="img" id="meter" aria-label="Probabilitas cheat">
+                <div class="meter-fill" id="meter-fill"></div>
+                <div class="meter-tick" id="meter-tick"><span>ambang</span></div>
+              </div>
+              <p class="verdict-note" id="verdict-note"></p>
+
+              <h3 class="mini-title">Peluang tiap aksi</h3>
+              <ul class="bars" id="action-bars"></ul>
+
+              <h3 class="mini-title">Probabilitas cheat tiap frame</h3>
+              <div class="timeline" id="timeline" role="img" aria-label="Probabilitas cheat per frame"></div>
+              <p class="result-meta" id="result-meta"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CARA KERJA -->
+    <section id="cara-kerja" class="section">
+      <div class="section-head">
+        <h2>Bagaimana klip jadi keputusan.</h2>
+        <p>Empat langkah, semuanya berjalan di server saat kamu menekan tombol.</p>
+      </div>
+      <div class="win folder-win">
+        <div class="win-bar"><span class="win-title">C:\PIPELINE</span><span class="dots"><i class="y"></i><i class="o"></i><i class="r"></i></span></div>
+        <ol class="folders">
+          <li><span class="folder"><b>1</b></span><h3>Potong 30 frame</h3><p>Video dipotong 1 detik (30 fps), di-resize 640×360 dan dikompres JPEG seperti data test.</p></li>
+          <li><span class="folder"><b>2</b></span><h3>Baca dengan DINOv3</h3><p>Tiap frame masuk ViT-H+ yang 12 blok teratasnya di-fine-tune, menghasilkan fitur 2560 dimensi.</p></li>
+          <li><span class="folder"><b>3</b></span><h3>Tebak 8 aksi</h3><p>Kepala klasifikasi memberi peluang 4 aksi cheat dan 4 aksi normal untuk setiap frame.</p></li>
+          <li><span class="folder"><b>4</b></span><h3>Rata-rata &amp; ambang</h3><p>Peluang 4 aksi cheat dijumlah, dirata-rata dari 30 frame, lalu dibandingkan dengan ambang.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- MODEL -->
+    <section id="model" class="section">
+      <div class="section-head">
+        <h2>Model di balik submission.</h2>
+        <p>Submission kompetisi adalah blend peringkat dari beberapa model. Demo ini menjalankan anggota terkuatnya saja, agar bisa dilayani cepat dari satu server.</p>
+      </div>
+      <div class="model-grid">
+        <article class="card card-run">
+          <span class="pill pill-ok">Dijalankan di demo</span>
+          <h3>Model B</h3>
+          <p><b>DINOv3 ViT-H+</b> yang blok teratasnya di-fine-tune pada semua video train (augmentasi hide, weather, hflip; bobot dirata-rata EMA). Keluarannya 8 aksi per frame.</p>
+        </article>
+        <article class="card">
+          <span class="pill pill-off">Hanya di blend</span>
+          <h3>LeVJEPA + pose</h3>
+          <p>Fitur model video LeVJEPA-1.5-Large dan 19 sinyal pose (RT-DETR + ViTPose) dengan Logistic Regression.</p>
+        </article>
+        <article class="card">
+          <span class="pill pill-off">Hanya di blend</span>
+          <h3>Model sequence</h3>
+          <p>BiGRU dan Transformer kecil yang membaca 30 frame berurutan bersama pose dan optical flow RAFT.</p>
+        </article>
+        <article class="card">
+          <span class="pill pill-off">Hanya di blend</span>
+          <h3>Blend peringkat</h3>
+          <p>Semua skor diubah ke peringkat lalu dirata-rata berbobot, ambang 0,68. Skor publik terbaik yang tercatat: 0,9076.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Data Slayer 4.0 · demo inferensi. Prediksi model bukan bukti kecurangan dan hanya berlaku untuk klip 1 detik.</p>
+  </footer>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>

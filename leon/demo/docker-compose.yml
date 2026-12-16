@@ -1,0 +1,36 @@
+# docker compose up --build            -> mode ringan / simulasi (atau model asli bila bobot ada di ./models dan WITH_ML=true)
+# docker compose --profile gpu up --build -> model asli dengan GPU NVIDIA (butuh NVIDIA Container Toolkit)
+x-app: &app
+  build:
+    context: .
+    args:
+      WITH_ML: ${WITH_ML:-false}
+      TORCH_INDEX_URL: ${TORCH_INDEX_URL:-}
+  env_file:
+    - path: .env
+      required: false
+  ports:
+    - "${PORT:-8000}:${PORT:-8000}"
+  volumes:
+    - ./models:/srv/models:ro      # <tag>_weights.pt dan <tag>_head.pt
+    - ./samples:/srv/samples:ro    # folder klip contoh (30 jpg per folder), boleh kosong
+    - hf-cache:/home/app/.cache/huggingface  # cache bobot DINOv3 dasar agar tidak diunduh ulang
+  restart: unless-stopped
+
+services:
+  demo:
+    <<: *app
+
+  demo-gpu:
+    <<: *app
+    profiles: ["gpu"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+volumes:
+  hf-cache:

@@ -1,0 +1,8 @@
+.venv/
+.env
+__pycache__/
+.pytest_cache/
+server.log
+# bobot model besar dan data kompetisi tidak ikut repo
+models/
+samples/
