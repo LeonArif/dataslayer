@@ -112,7 +112,18 @@ def load_clip(files: list[UploadedFile], start: float = 0.0) -> list[np.ndarray]
 
 
 def load_sample(folder: Path) -> list[np.ndarray]:
+    """Sampel = 30 frame test kompetisi yang sudah 640x360 JPEG, jadi dibaca apa adanya.
+
+    Tidak dikompres ulang: JPEG kedua akan menggeser peluang sekitar 0,01 dibanding jalur notebook
+    (`scripts/kaggle_infer_test.py`), yang membaca frame test langsung.
+    """
     files = sorted(p for p in folder.iterdir() if p.suffix.lower() in IMAGE_EXTS)
     if len(files) != CLIP_LEN:
         raise InputError("Sampel tidak lengkap.")
-    return frames_from_images([UploadedFile(p.name, p.read_bytes()) for p in files])
+    frames: list[np.ndarray] = []
+    for p in files:
+        bgr = _decode_image(p.read_bytes())
+        if bgr.shape[:2] != (TEST_H, TEST_W):
+            bgr = cv2.resize(bgr, (TEST_W, TEST_H), interpolation=cv2.INTER_AREA)
+        frames.append(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
+    return frames

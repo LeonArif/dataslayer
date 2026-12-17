@@ -50,10 +50,10 @@ function renderTimeline(values, threshold) {
   const x = (i) => PAD + (i / (values.length - 1 || 1)) * (W - 2 * PAD);
   const y = (v) => H - PAD - v * (H - 2 * PAD);
   const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none" });
-  root.append(svg("line", { x1: PAD, x2: W - PAD, y1: y(threshold), y2: y(threshold), stroke: "#111", "stroke-dasharray": "4 3", "stroke-width": 1 }));
+  root.append(svg("line", { class: "tl-threshold", x1: PAD, x2: W - PAD, y1: y(threshold), y2: y(threshold), "stroke-dasharray": "4 3", "stroke-width": 1 }));
   const pts = values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`);
-  root.append(svg("polygon", { points: `${x(0)},${y(0)} ${pts.join(" ")} ${x(values.length - 1)},${y(0)}`, fill: "rgba(255,75,65,0.18)" }));
-  root.append(svg("polyline", { points: pts.join(" "), fill: "none", stroke: "#e0362d", "stroke-width": 2, "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke" }));
+  root.append(svg("polygon", { class: "tl-area", points: `${x(0)},${y(0)} ${pts.join(" ")} ${x(values.length - 1)},${y(0)}` }));
+  root.append(svg("polyline", { class: "tl-line", points: pts.join(" "), "stroke-width": 2, "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke" }));
   $("timeline").replaceChildren(root);
 }
 

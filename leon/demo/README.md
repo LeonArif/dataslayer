@@ -60,16 +60,18 @@ jelas di UI) supaya tampilan bisa dicoba. Dokumentasi API otomatis di `/api/docs
 
 ### Memakai model asli
 
-1. Dari notebook Kaggle (`kaggle_finetune_15fps_aug_full.ipynb`) unduh `k12_15fps_aug_full_weights.pt` dan
-   `k12_15fps_aug_full_head.pt` (varian EMA), taruh di `demo/models/`.
-   Untuk model K=20, unduh pasangan `k20_15fps_aug_full_*` dan set `MODEL_TAG=k20_15fps_aug_full MODEL_K=20`.
-2. DINOv3 adalah model *gated*: setujui lisensinya di Hugging Face, lalu `huggingface-cli login`
-   atau set `HF_TOKEN`.
+1. Ambil `k12_15fps_aug_full_weights.pt` dan `k12_15fps_aug_full_head.pt` (varian EMA) dari `models.zip` di folder
+   Drive tim (isinya `models/finetune/`), atau dari output notebook Kaggle `kaggle_finetune_15fps_aug_full.ipynb`.
+   Taruh keduanya di `demo/models/` (±630 MB dan 105 KB). Untuk model K=20, pakai pasangan `k20_15fps_aug_full_*`
+   dan set `MODEL_TAG=k20_15fps_aug_full MODEL_K=20`.
+2. Bobot dasar DINOv3 ViT-H+ (`timm/vit_huge_plus_patch16_dinov3.lvd1689m`, ±3,4 GB) diunduh otomatis dari Hugging Face
+   saat server pertama kali jalan lalu disimpan di cache. Unduhan ini berjalan tanpa token; bila ditolak (401/403),
+   setujui lisensinya di Hugging Face lalu `huggingface-cli login` atau set `HF_TOKEN`.
 3. Jalankan ulang server. Chip di pojok jendela demo berubah dari "Mode simulasi" menjadi
    "Model asli · cuda". Pakai `MODEL_BACKEND=dinov3` agar server gagal jelas bila bobot tidak ketemu.
 
-Perkiraan kebutuhan (belum diukur dengan bobot asli): VRAM sekitar 3 GB untuk K=12, jadi GPU 8 GB cukup.
-CPU bisa dipakai tetapi lambat.
+Diukur di RTX 5050 Laptop (8 GB): model dimuat ±18 detik, satu klip 30 frame ±1,2 detik, VRAM ±4 GB.
+CPU bisa dipakai tetapi jauh lebih lambat.
 
 ## Konfigurasi
 
@@ -125,4 +127,6 @@ file, pemuatan bobot, dan bentuk tensor benar. Ini **bukan** uji kualitas predik
 - `samples/` berisi beberapa `test_seq_*` dari data kompetisi dan sengaja di-gitignore. Periksa aturan
   kompetisi sebelum menyebarkannya ke repo atau server publik; demo tetap jalan tanpa sampel (tab Sampel kosong).
 - Video yang diunggah diproses di memori dan tidak disimpan di server.
+- Sampel dibaca apa adanya (sudah 640x360 JPEG, tidak dikompres ulang). Uji terhadap keluaran notebook untuk 80
+  sekuens test acak: selisih rata-rata peluang cheat 0,0012; keputusan dan aksi teratas sama di semua sekuens.
 - Prediksi hanya berlaku untuk klip 1 detik dan bukan bukti kecurangan.
