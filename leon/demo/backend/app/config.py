@@ -38,12 +38,15 @@ class Settings(BaseSettings):
     max_upload_mb: int = Field(default=60, ge=1)
     max_image_files: int = Field(default=300, ge=1)
     max_concurrent_inference: int = Field(default=1, ge=1)
+    # Analisis seluruh video: batas detik yang diproses dalam satu pekerjaan (tiap detik = satu klip 30 frame)
+    max_analysis_seconds: int = Field(default=60, ge=1)
 
     # --- model ------------------------------------------------------------------------------------
     # auto  : pakai DINOv3 bila bobot ada, kalau tidak jatuh ke mock (simulasi) dan beri peringatan
+    # blend : gabungan penuh 18 model (butuh GPU dan folder models/blend), sama dengan submission
     # dinov3: wajib bobot asli, gagal saat startup bila tidak ada
     # mock  : selalu simulasi (untuk uji UI / deploy tanpa GPU)
-    model_backend: Literal["auto", "dinov3", "mock"] = "auto"
+    model_backend: Literal["auto", "blend", "dinov3", "mock"] = "auto"
     # Folder berisi <tag>_weights.pt dan <tag>_head.pt dari notebook fine-tune Kaggle (varian EMA).
     model_dir: Path = DEMO_ROOT / "models"
     model_tag: str = "k12_15fps_aug_full"

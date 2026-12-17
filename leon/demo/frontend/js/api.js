@@ -31,3 +31,13 @@ export function predictUpload(files, start) {
   form.append("start", String(start));
   return request("/api/predict", { method: "POST", body: form });
 }
+
+export function analyzeVideo(file, start, seconds) {
+  const form = new FormData();
+  form.append("file", file, file.name);
+  form.append("start", String(start));
+  form.append("seconds", String(seconds));
+  return request("/api/analyze", { method: "POST", body: form });
+}
+export const getAnalysis = (id) => request(`/api/analyze/${encodeURIComponent(id)}`);
+export const cancelAnalysis = (id) => request(`/api/analyze/${encodeURIComponent(id)}/cancel`, { method: "POST" });

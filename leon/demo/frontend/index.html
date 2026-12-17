@@ -62,7 +62,7 @@
     <section id="demo" class="section">
       <div class="section-head">
         <h2>Demo</h2>
-        <p>Pilih sampel atau unggah klipmu sendiri. Video dipotong menjadi 30 frame berurutan dari detik yang kamu pilih, lalu diproses dengan format yang sama seperti data test kompetisi.</p>
+        <p>Pilih sampel, unggah 30 gambar, atau unggah video. Setiap detik video diperiksa dengan format yang sama seperti data test kompetisi, lalu detik yang ditandai cheat ditampilkan.</p>
       </div>
 
       <div class="demo-card">
@@ -84,7 +84,12 @@
               <div class="field" id="start-field" hidden>
                 <label for="start-input">Mulai dari detik</label>
                 <input id="start-input" type="number" min="0" step="0.5" value="0" inputmode="decimal">
-                <small id="start-hint">Model membaca 1 detik mulai dari titik ini.</small>
+                <small id="start-hint">Pemeriksaan dimulai dari titik ini.</small>
+              </div>
+              <div class="field" id="seconds-field" hidden>
+                <label for="seconds-input">Durasi pemeriksaan (detik)</label>
+                <input id="seconds-input" type="number" min="1" step="1" value="10" inputmode="numeric">
+                <small id="seconds-hint">Setiap detik video diperiksa sendiri-sendiri.</small>
               </div>
             </div>
 
@@ -97,6 +102,11 @@
               <span class="btn-label">Jalankan model</span>
               <span class="spinner" aria-hidden="true"></span>
             </button>
+            <div class="timer" id="timer" hidden>
+              <span class="timer-label" id="timer-label">Waktu</span>
+              <strong class="timer-value" id="timer-value" role="timer">00:00.0</strong>
+              <button class="btn btn-ghost btn-sm" id="cancel-btn" type="button" hidden>Batalkan</button>
+            </div>
             <p class="mode-note" id="mode-note" hidden>Server berjalan tanpa bobot model. Hasilnya acak dan tidak berasal dari prediksi model.</p>
             <p class="form-error" id="form-error" role="alert" hidden></p>
           </div>
@@ -112,10 +122,23 @@
               <img id="preview-img" alt="Pratinjau klip 1 detik" hidden>
             </div>
 
+            <div class="analysis" id="analysis" aria-live="polite" hidden>
+              <div class="analysis-head">
+                <strong id="analysis-status">Menyiapkan video…</strong>
+                <span id="analysis-count" class="analysis-count"></span>
+              </div>
+              <div class="progress" aria-hidden="true"><div class="progress-fill" id="progress-fill"></div></div>
+              <h3 class="mini-title">Detik yang diperiksa</h3>
+              <div class="strip" id="strip" role="list"></div>
+              <h3 class="mini-title">Detik yang ditandai cheat</h3>
+              <ul class="flags" id="flags"></ul>
+              <p class="result-meta" id="analysis-meta"></p>
+            </div>
+
             <div class="result" id="result" aria-live="polite" hidden>
               <div class="result-top">
                 <span class="pill" id="verdict-pill">—</span>
-                <div class="big-number"><strong id="cheat-pct">0%</strong><small>probabilitas cheat</small></div>
+                <div class="big-number"><strong id="cheat-pct">0%</strong><small id="score-label">probabilitas cheat</small></div>
               </div>
               <div class="meter" role="img" id="meter" aria-label="Probabilitas cheat">
                 <div class="meter-fill" id="meter-fill"></div>
@@ -129,6 +152,14 @@
               <h3 class="mini-title">Probabilitas cheat tiap frame</h3>
               <div class="timeline" id="timeline" role="img" aria-label="Probabilitas cheat per frame"></div>
               <p class="result-meta" id="result-meta"></p>
+
+              <details class="components" id="components" hidden>
+                <summary>Skor tiap komponen</summary>
+                <table>
+                  <thead><tr><th>Komponen</th><th>Bobot</th><th>Skor</th></tr></thead>
+                  <tbody id="components-body"></tbody>
+                </table>
+              </details>
             </div>
           </div>
         </div>
@@ -143,10 +174,10 @@
       </div>
       <div class="panel">
         <ol class="steps">
-          <li><span class="step-node"><b>1</b></span><h3>Potong 30 frame</h3><p>Video dipotong 1 detik (30 fps), di-resize 640×360 dan dikompres JPEG seperti data test.</p></li>
-          <li><span class="step-node"><b>2</b></span><h3>Baca dengan DINOv3</h3><p>Tiap frame masuk ViT-H+ yang 12 blok teratasnya di-fine-tune, menghasilkan fitur 2560 dimensi.</p></li>
-          <li><span class="step-node"><b>3</b></span><h3>Tebak 8 aksi</h3><p>Kepala klasifikasi memberi peluang 4 aksi cheat dan 4 aksi normal untuk setiap frame.</p></li>
-          <li><span class="step-node"><b>4</b></span><h3>Rata-rata &amp; ambang</h3><p>Peluang 4 aksi cheat dijumlah, dirata-rata dari 30 frame, lalu dibandingkan dengan ambang.</p></li>
+          <li><span class="step-node"><b>1</b></span><h3>Potong 30 frame</h3><p>Video dipotong per detik (30 fps), di-resize 640×360 dan dikompres JPEG seperti data test.</p></li>
+          <li><span class="step-node"><b>2</b></span><h3>Ekstrak fitur</h3><p>DINOv3, LeVJEPA, pose (RT-DETR + ViTPose), dan optical flow RAFT dihitung dari 30 frame.</p></li>
+          <li><span class="step-node"><b>3</b></span><h3>Nilai dengan 18 model</h3><p>DINOv3 fine-tuned, Logistic Regression, BiGRU, dan Transformer masing-masing memberi skor cheat.</p></li>
+          <li><span class="step-node"><b>4</b></span><h3>Rata-rata berbobot</h3><p>Skor dirata-rata berbobot, dan klip dengan skor di atas ambang 0,68 ditandai cheat.</p></li>
         </ol>
       </div>
     </section>
@@ -155,7 +186,7 @@
     <section id="model" class="section">
       <div class="section-head">
         <h2>Model</h2>
-        <p>Submission kompetisi adalah gabungan dari beberapa model. Demo ini menjalankan anggota terkuatnya saja, agar bisa dilayani cepat dari satu server.</p>
+        <p>Submission kompetisi adalah gabungan 18 model. Demo ini menjalankan gabungan yang sama.</p>
       </div>
       <div class="model-grid">
         <article class="card">

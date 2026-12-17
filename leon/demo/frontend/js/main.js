@@ -1,12 +1,14 @@
 import * as api from "./api.js";
-import { clearResult, renderModelError, renderModelInfo, renderResult } from "./render.js";
+import { clearResult, renderAnalysis, renderModelError, renderModelInfo, renderResult } from "./render.js";
+import { finishTimer, hideTimer, startTimer } from "./timer.js";
 
 const $ = (id) => document.getElementById(id);
 const VIDEO_RE = /\.(mp4|mov|m4v|webm|avi|mkv)$/i;
 const IMAGE_RE = /\.(jpe?g|png|webp|bmp)$/i;
 const MAX_MB = window.APP_CONFIG?.maxUploadMb ?? 60;
 
-const state = { mode: "upload", files: [], sample: null, objectUrls: [], flipTimer: null, busy: false };
+const state = { mode: "upload", files: [], sample: null, objectUrls: [], flipTimer: null, busy: false, job: null };
+const isVideoInput = () => state.mode === "upload" && state.files.length === 1 && VIDEO_RE.test(state.files[0].name);
 
 /* ---------- util UI ---------- */
 function showError(message) {
@@ -15,9 +17,14 @@ function showError(message) {
   box.hidden = !message;
 }
 
+function runLabel() {
+  return isVideoInput() ? "Analisis video" : "Jalankan model";
+}
+
 function refreshRunButton() {
   const ready = state.mode === "upload" ? state.files.length > 0 : state.sample !== null;
   $("run-btn").disabled = !ready || state.busy;
+  if (!state.busy) $("run-btn").querySelector(".btn-label").textContent = runLabel();
 }
 
 function stopPreview() {
@@ -67,6 +74,7 @@ function setMode(mode) {
   }
   showError(null);
   clearResult();
+  hideTimer();
   refreshRunButton();
   if (mode === "sample" && state.sample) showSamplePreview(state.sample);
   else if (mode === "upload") showUploadPreview();
@@ -94,6 +102,7 @@ function acceptFiles(fileList) {
     state.files = [];
     $("drop-title").textContent = "Seret video ke sini atau klik untuk memilih";
     $("start-field").hidden = true;
+    $("seconds-field").hidden = true;
     $("dropzone").classList.remove("has-file");
     stopPreview();
     refreshRunButton();
@@ -109,6 +118,8 @@ function acceptFiles(fileList) {
   $("drop-hint").textContent = `${totalMb.toFixed(1)} MB · klik untuk mengganti`;
   $("dropzone").classList.add("has-file");
   $("start-field").hidden = !isVideo;
+  $("seconds-field").hidden = !isVideo;
+  hideTimer();
   showUploadPreview();
   refreshRunButton();
 }
@@ -148,6 +159,7 @@ async function loadSamples() {
       state.sample = item;
       showError(null);
       clearResult();
+      hideTimer();
       showSamplePreview(item);
       refreshRunButton();
     });
@@ -156,29 +168,80 @@ async function loadSamples() {
 }
 
 /* ---------- jalankan ---------- */
-async function run() {
-  if (state.busy) return;
-  state.busy = true;
+function setBusy(on, label) {
+  state.busy = on;
   const btn = $("run-btn");
-  btn.dataset.busy = "true";
-  btn.querySelector(".btn-label").textContent = "Memproses…";
+  btn.dataset.busy = String(on);
+  if (on) btn.querySelector(".btn-label").textContent = label;
   refreshRunButton();
-  showError(null);
-  clearResult();
+}
+
+async function runClip() {
+  startTimer("Memproses");
   try {
     const result = state.mode === "sample"
       ? await api.predictSample(state.sample.id)
       : await api.predictUpload(state.files, Number($("start-input").value) || 0);
+    finishTimer("Selesai dalam");
     renderResult(result);
     $("result").scrollIntoView({ behavior: "smooth", block: "nearest" });
   } catch (err) {
+    hideTimer();
+    showError(err.message);
+  }
+}
+
+function seekVideo(sec) {
+  const video = $("preview-video");
+  if (video.hidden) return;
+  video.currentTime = sec;
+  video.play().catch(() => {});
+}
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function runAnalysis() {
+  startTimer("Memeriksa video");
+  $("cancel-btn").hidden = false;
+  try {
+    let job = await api.analyzeVideo(state.files[0], Number($("start-input").value) || 0, Number($("seconds-input").value) || 0);
+    state.job = job;
+    renderAnalysis(job, seekVideo);
+    $("analysis").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    while (job.status === "running") {
+      await wait(1200);
+      job = await api.getAnalysis(job.job_id);
+      renderAnalysis(job, seekVideo);
+    }
+    finishTimer(job.status === "done" ? "Selesai dalam" : "Berhenti di", job.elapsed_ms);
+    if (job.status === "error") showError(job.error);
+  } catch (err) {
+    hideTimer();
     showError(err.message);
   } finally {
-    state.busy = false;
-    btn.dataset.busy = "false";
-    btn.querySelector(".btn-label").textContent = "Jalankan model";
-    refreshRunButton();
+    $("cancel-btn").hidden = true;
+    state.job = null;
   }
+}
+
+async function run() {
+  if (state.busy) return;
+  const video = isVideoInput();
+  setBusy(true, video ? "Memeriksa…" : "Memproses…");
+  showError(null);
+  clearResult();
+  try {
+    await (video ? runAnalysis() : runClip());
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function cancel() {
+  if (!state.job) return;
+  $("cancel-btn").disabled = true;
+  try { await api.cancelAnalysis(state.job.job_id); } catch { /* sudah selesai */ }
+  $("cancel-btn").disabled = false;
 }
 
 /* ---------- init ---------- */
@@ -186,6 +249,7 @@ function init() {
   $("tab-upload").addEventListener("click", () => setMode("upload"));
   $("tab-sample").addEventListener("click", () => setMode("sample"));
   $("run-btn").addEventListener("click", run);
+  $("cancel-btn").addEventListener("click", cancel);
   wireDropzone();
   loadSamples();
   api.getModel().then(renderModelInfo).catch(renderModelError);

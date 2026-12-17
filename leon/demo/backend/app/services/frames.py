@@ -54,47 +54,60 @@ def frames_from_images(files: list[UploadedFile]) -> list[np.ndarray]:
     return [to_test_format(_decode_image(files[i].data)) for i in idx]
 
 
-def frames_from_video(data: bytes, suffix: str, start: float = 0.0) -> tuple[list[np.ndarray], float]:
-    """Ambil 30 frame berurutan sepanjang 1 detik mulai dari detik `start`.
+def open_video(path: Path) -> tuple[cv2.VideoCapture, float, int, float]:
+    """Buka video. Mengembalikan (capture, fps, jumlah frame, durasi detik)."""
+    cap = cv2.VideoCapture(str(path))
+    if not cap.isOpened():
+        cap.release()
+        raise InputError("Video tidak bisa dibuka. Coba format MP4 atau MOV.")
+    fps = cap.get(cv2.CAP_PROP_FPS) or CLIP_FPS
+    total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    if total <= 0 or fps <= 0:
+        cap.release()
+        raise InputError("Durasi video tidak terbaca.")
+    duration = total / fps
+    if duration < 1.0:
+        cap.release()
+        raise InputError(f"Video terlalu pendek ({duration:.2f} detik), minimal 1 detik.")
+    return cap, fps, total, duration
+
+
+def read_clip(cap: cv2.VideoCapture, fps: float, total: int, start: float) -> list[np.ndarray]:
+    """30 frame berurutan sepanjang 1 detik mulai dari detik `start`, diseragamkan ke format test.
 
     Frame dipilih menurut waktu (bukan nomor), jadi video 24/25/60 fps tetap menghasilkan 1 detik nyata.
-    Mengembalikan (frame, detik mulai yang benar-benar dipakai).
     """
+    first = int(round(start * fps))
+    wanted = [min(total - 1, first + int(round(i * fps / CLIP_FPS))) for i in range(CLIP_LEN)]
+    frames: list[np.ndarray] = []
+    cap.set(cv2.CAP_PROP_POS_FRAMES, first)
+    pos = first
+    for target in wanted:
+        bgr = None
+        while pos <= target:
+            ok, img = cap.read()
+            if not ok:
+                break
+            pos += 1
+            bgr = img
+        if bgr is None:
+            if not frames:
+                raise InputError("Frame video tidak bisa dibaca.")
+            frames.append(frames[-1])
+        else:
+            frames.append(to_test_format(bgr))
+    return frames
+
+
+def frames_from_video(data: bytes, suffix: str, start: float = 0.0) -> tuple[list[np.ndarray], float]:
+    """Ambil 1 detik (30 frame) mulai dari detik `start`. Mengembalikan (frame, detik mulai yang benar-benar dipakai)."""
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / f"clip{suffix}"
         path.write_bytes(data)
-        cap = cv2.VideoCapture(str(path))
+        cap, fps, total, duration = open_video(path)
         try:
-            if not cap.isOpened():
-                raise InputError("Video tidak bisa dibuka. Coba format MP4 atau MOV.")
-            fps = cap.get(cv2.CAP_PROP_FPS) or CLIP_FPS
-            total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-            if total <= 0 or fps <= 0:
-                raise InputError("Durasi video tidak terbaca.")
-            duration = total / fps
-            if duration < 1.0:
-                raise InputError(f"Video terlalu pendek ({duration:.2f} detik), minimal 1 detik.")
             start = float(min(max(start, 0.0), duration - 1.0))
-            first = int(round(start * fps))
-            wanted = [min(total - 1, first + int(round(i * fps / CLIP_FPS))) for i in range(CLIP_LEN)]
-            frames: list[np.ndarray] = []
-            cap.set(cv2.CAP_PROP_POS_FRAMES, first)
-            pos = first
-            for target in wanted:
-                bgr = None
-                while pos <= target:
-                    ok, img = cap.read()
-                    if not ok:
-                        break
-                    pos += 1
-                    bgr = img
-                if bgr is None:
-                    if not frames:
-                        raise InputError("Frame video tidak bisa dibaca.")
-                    frames.append(frames[-1])
-                else:
-                    frames.append(to_test_format(bgr))
-            return frames, start
+            return read_clip(cap, fps, total, start), start
         finally:
             cap.release()
 

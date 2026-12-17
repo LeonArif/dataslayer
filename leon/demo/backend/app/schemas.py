@@ -15,6 +15,13 @@ class ActionScore(BaseModel):
     probability: float = Field(ge=0, le=1)
 
 
+class ComponentScore(BaseModel):
+    name: str
+    weight: float
+    score: float = Field(description="Skor mentah komponen (peluang cheat)")
+    rank: float = Field(description="Skor yang sudah disamakan skalanya, dipakai di rata-rata berbobot")
+
+
 class Prediction(BaseModel):
     verdict: str = Field(description="'cheat' atau 'normal'")
     cheat_probability: float = Field(ge=0, le=1, description="Rata-rata 30 frame dari jumlah probabilitas 4 aksi cheat")
@@ -25,6 +32,8 @@ class Prediction(BaseModel):
     n_frames: int
     inference_ms: float
     is_mock: bool
+    score_label: str = "Probabilitas cheat"
+    components: list[ComponentScore] | None = Field(default=None, description="Skor tiap komponen (hanya backend blend)")
 
 
 class ModelInfo(BaseModel):
@@ -37,6 +46,7 @@ class ModelInfo(BaseModel):
     frames_per_clip: int
     actions: list[str]
     note: str
+    score_label: str = "Probabilitas cheat"
 
 
 class Health(BaseModel):
@@ -51,3 +61,32 @@ class SampleItem(BaseModel):
     n_frames: int
     thumbnail_url: str
     frames_url: str
+
+
+class AnalysisSecond(BaseModel):
+    second: int = Field(description="Detik ke-n dalam video (mulai 0)")
+    score: float
+    verdict: str
+    top_action: str
+    ms: float
+
+
+class Segment(BaseModel):
+    start: int
+    end: int = Field(description="Detik akhir (tidak termasuk)")
+
+
+class AnalysisJob(BaseModel):
+    job_id: str
+    status: str = Field(description="running | done | cancelled | error")
+    filename: str
+    start_second: int
+    total_seconds: int
+    done_seconds: int
+    duration: float
+    elapsed_ms: float
+    threshold: float
+    score_label: str
+    results: list[AnalysisSecond]
+    flagged_segments: list[Segment]
+    error: str | None = None

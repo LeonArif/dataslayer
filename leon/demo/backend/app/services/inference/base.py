@@ -51,6 +51,8 @@ def build_prediction(log_probs: np.ndarray, threshold: float, elapsed_ms: float,
 
 
 def run(predictor: Predictor, frames: list[np.ndarray], threshold: float) -> Prediction:
+    if getattr(predictor, "is_blend", False):  # blend penuh memakai ambangnya sendiri (0,68) dan menghitung semua komponen
+        return predictor.predict_clip(frames)
     t0 = time.perf_counter()
     log_probs = predictor.frame_log_probs(frames)
     return build_prediction(log_probs, threshold, (time.perf_counter() - t0) * 1000, predictor.is_mock)

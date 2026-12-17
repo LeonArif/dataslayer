@@ -14,6 +14,11 @@ def build_predictor(settings: Settings) -> Predictor:
     if settings.model_backend == "mock":
         return MockPredictor(settings)
 
+    if settings.model_backend == "blend":
+        from app.services.inference.blend import BlendPredictor  # impor lambat: butuh torch, timm, transformers, sklearn
+
+        return BlendPredictor(settings)
+
     have_weights = settings.weights_path.exists() and settings.head_path.exists()
     if not have_weights:
         msg = f"Bobot tidak ditemukan: {settings.weights_path} dan {settings.head_path}"

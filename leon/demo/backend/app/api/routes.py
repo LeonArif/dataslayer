@@ -10,9 +10,10 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 
 from app.config import Settings
-from app.schemas import Health, ModelInfo, Prediction, SampleItem
+from app.schemas import AnalysisJob, Health, ModelInfo, Prediction, SampleItem
 from app.services import frames as frame_service
 from app.services.frames import InputError, UploadedFile
+from app.services.analysis import start_analysis
 from app.services.inference import run
 
 log = logging.getLogger(__name__)
@@ -111,3 +112,45 @@ async def predict_upload(
     except InputError as e:
         raise HTTPException(422, str(e)) from e
     return await _predict(request, frames)
+
+
+@router.post("/analyze", response_model=AnalysisJob)
+async def analyze_video(
+    request: Request,
+    file: UploadFile = File(..., description="Satu video"),
+    start: float = Form(0.0, ge=0, description="Detik mulai"),
+    seconds: int = Form(0, ge=0, description="Jumlah detik yang dianalisis (0 = sampai akhir, dibatasi MAX_ANALYSIS_SECONDS)"),
+) -> AnalysisJob:
+    """Memotong video per detik, memprediksi tiap detik, dan menandai detik yang cheat. Berjalan di latar belakang."""
+    settings, state = _settings(request), request.app.state
+    if Path(file.filename or "").suffix.lower() not in frame_service.VIDEO_EXTS:
+        raise HTTPException(422, "Analisis video membutuhkan satu file video (MP4, MOV, atau WebM).")
+    if state.jobs.running() is not None:
+        raise HTTPException(409, "Masih ada analisis video yang berjalan. Tunggu sampai selesai atau batalkan dulu.")
+    data = await file.read(settings.max_upload_bytes + 1)
+    if len(data) > settings.max_upload_bytes:
+        raise HTTPException(413, f"Ukuran video melebihi {settings.max_upload_mb} MB.")
+    try:
+        job = await asyncio.to_thread(
+            start_analysis, state.jobs, state.predictor, state.predictor.info().threshold, data, file.filename or "video.mp4", start, seconds, settings.max_analysis_seconds
+        )
+    except InputError as e:
+        raise HTTPException(422, str(e)) from e
+    return job.snapshot()
+
+
+@router.get("/analyze/{job_id}", response_model=AnalysisJob)
+def analysis_status(job_id: str, request: Request) -> AnalysisJob:
+    job = request.app.state.jobs.get(job_id)
+    if job is None:
+        raise HTTPException(404, "Analisis tidak ditemukan.")
+    return job.snapshot()
+
+
+@router.post("/analyze/{job_id}/cancel", response_model=AnalysisJob)
+def analysis_cancel(job_id: str, request: Request) -> AnalysisJob:
+    job = request.app.state.jobs.get(job_id)
+    if job is None:
+        raise HTTPException(404, "Analisis tidak ditemukan.")
+    job.cancel.set()
+    return job.snapshot()

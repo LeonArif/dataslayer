@@ -17,7 +17,17 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import router
 from app.config import Settings, get_settings
+from app.services.analysis import JobStore
 from app.services.inference import build_predictor
+
+
+class RevalidatingStaticFiles(StaticFiles):
+    """File statis selalu dicek ulang ke server (ETag), supaya browser tidak memakai JS/CSS lama setelah frontend diubah."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -28,6 +38,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.settings = settings
+        app.state.jobs = JobStore()
         app.state.inference_slots = asyncio.Semaphore(settings.max_concurrent_inference)
         app.state.predictor = await asyncio.to_thread(build_predictor, settings)  # model dimuat sekali saat startup
         log.info("siap: %s", app.state.predictor.info().name)
@@ -56,7 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return JSONResponse({"detail": "Terjadi kesalahan di server."}, status_code=500)
 
     if settings.frontend_dir.is_dir():
-        app.mount("/", StaticFiles(directory=settings.frontend_dir, html=True), name="frontend")
+        app.mount("/", RevalidatingStaticFiles(directory=settings.frontend_dir, html=True), name="frontend")
     else:
         log.warning("frontend_dir %s tidak ada, hanya API yang disajikan", settings.frontend_dir)
     return app
