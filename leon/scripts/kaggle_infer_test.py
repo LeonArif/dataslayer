@@ -1,6 +1,6 @@
 # Test inference of the Kaggle 100%-train fine-tune (kaggle_15fps_aug/kaggle_finetune_15fps_aug_full.ipynb) on ALL 30 frames of every test sequence, for the averaged (EMA) weights and the
 # unaveraged final weights in one pass (the frozen first 20 blocks run once per frame). Output per variant: head log-probs (1515, 30, 8) and the cheat probability per sequence.
-# env: DIR (folder with the 4 downloaded files, default cache/kaggle_15fps_aug_full), TAG (default k12_15fps_aug_full), IMG_H / IMG_W (default 224 / 400)
+# env: FLIP=1 runs the horizontally mirrored frames (test-time augmentation; parts and outputs get the suffix _flip), DIR (folder with the 4 downloaded files, default cache/kaggle_15fps_aug_full), TAG (default k12_15fps_aug_full), IMG_H / IMG_W (default 224 / 400)
 import os, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -12,7 +12,8 @@ K, IMG_HW, DEVICE, CHUNK = int(os.environ.get("K", 12)), (int(os.environ.get("IM
 VARIANTS = {"ema": (f"{TAG}_weights.pt", f"{TAG}_head.pt"), "final": (f"{TAG}_final_weights.pt", f"{TAG}_final_head.pt")}
 VARIANTS = {v: f for v, f in VARIANTS.items() if (DIR / f[0]).exists() and (DIR / f[1]).exists()}      # env K = trained blocks (20 for the K=20 run); a variant whose files were not downloaded is skipped (only the EMA files are needed)
 assert "ema" in VARIANTS, "the EMA weights and head files are missing"
-PARTS = DIR / "test_parts"; PARTS.mkdir(exist_ok=True)
+FLIP = os.environ.get("FLIP", "0") == "1"; SUF = "_flip" if FLIP else ""
+PARTS = DIR / f"test_parts{SUF}"; PARTS.mkdir(exist_ok=True)
 cv2.setNumThreads(2)
 base = timm.create_model("vit_huge_plus_patch16_dinov3.lvd1689m", pretrained=True, num_classes=0, img_size=IMG_HW).to(DEVICE).eval()
 MEAN = torch.tensor(base.pretrained_cfg["mean"], device=DEVICE).view(1, 3, 1, 1); STD = torch.tensor(base.pretrained_cfg["std"], device=DEVICE).view(1, 3, 1, 1)
@@ -34,7 +35,8 @@ def load_variant(v):
 
 def read_seq(seq):
     files = sorted((ROOT / "data/test" / seq).glob("*.jpg")); assert len(files) == 30
-    return [cv2.cvtColor(cv2.resize(cv2.imread(str(p)), (IMG_HW[1], IMG_HW[0]), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB) for p in files]
+    fr = [cv2.cvtColor(cv2.resize(cv2.imread(str(p)), (IMG_HW[1], IMG_HW[0]), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB) for p in files]
+    return [np.ascontiguousarray(f[:, ::-1]) for f in fr] if FLIP else fr
 
 
 @torch.inference_mode()
@@ -77,7 +79,7 @@ with ThreadPoolExecutor(2) as pool:
         np.savez(pf(c), **res); del mid
         print(f"chunk {k + 1}/{len(todo)} | {time.time() - t0:.0f}s", flush=True)
 for v in VARIANTS:
-    lp = np.concatenate([np.load(pf(c))[v] for c in chunks]); np.save(DIR / f"{TAG}_test_logp_{v}.npy", lp)
+    lp = np.concatenate([np.load(pf(c))[v] for c in chunks]); np.save(DIR / f"{TAG}_test_logp_{v}{SUF}.npy", lp)
     print(v, lp.shape, "mean cheat prob", float(np.exp(lp[:, :, :4]).sum(2).mean()))
 print("done", flush=True)
 # usage (from leon/): python scripts/kaggle_infer_test.py   (resumable per chunk of 32 sequences; about 40 min on an RTX 4070 laptop GPU)

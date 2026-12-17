@@ -9,16 +9,14 @@ function svg(tag, attrs = {}) {
   return node;
 }
 
-export function renderModelChip(info) {
-  const chip = $("model-chip");
-  chip.dataset.state = info.is_mock ? "mock" : "real";
-  $("model-chip-text").textContent = info.is_mock ? "Mode simulasi" : `Model asli · ${info.device}`;
-  chip.title = `${info.name}. ${info.note}`;
+export function renderModelInfo(info) {
+  $("mode-note").hidden = !info.is_mock;
 }
 
 export function renderModelError() {
-  $("model-chip").dataset.state = "error";
-  $("model-chip-text").textContent = "Server tidak terjangkau";
+  const box = $("form-error");
+  box.textContent = "Server tidak terjangkau. Periksa koneksi lalu muat ulang halaman.";
+  box.hidden = false;
 }
 
 function renderBars(actions) {
@@ -63,7 +61,7 @@ export function renderResult(p) {
 
   const pill = $("verdict-pill");
   pill.textContent = isCheat ? "Cheat" : "Normal";
-  pill.className = `pill ${isCheat ? "pill-bad" : "pill-ok"}`;
+  pill.className = ;
   $("cheat-pct").textContent = pct(p.cheat_probability);
 
   const meter = $("meter");

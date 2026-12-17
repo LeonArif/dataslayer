@@ -101,7 +101,18 @@ if ALL:
     rows_all, hs_all = meta_all["row"].values, pd.factorize(meta_all["video"])[0] * 100000 + meta_all["frame"].values // 15
     FRAMES_ALL = np.load(FR / "train_frames_all.npy", mmap_mode="r")
     print("ALL frames", len(meta_all), "labelled", (meta_all.y >= 0).sum(), flush=True)
-FRAMES = np.load(FR / "train_frames.npy", mmap_mode="r")
+# MOTION = diff | stack (default off): train on the motion triplets of ft2_frames_motion.py (gray frames t-MG, t, t+MG as 3 channels, env MG default 3).
+# diff = channels 0.5 + 2(t - (t-MG)), 0.5 + 2((t+MG) - t), 3|(t+MG) - (t-MG)| (pure motion, computed after the augmentation so both frames get the same augmentation); stack = the triplet as it is.
+MOTION, MG = os.environ.get("MOTION", ""), int(os.environ.get("MG", 3))
+FRAMES = np.load(FR / (f"train_frames_motion_g{MG}.npy" if MOTION else "train_frames.npy"), mmap_mode="r")
+if MOTION: print("MOTION", MOTION, "| gap", MG, "frames", flush=True)
+
+
+def mot(x):
+    if MOTION == "diff":
+        a, b, c = x[:, 0:1], x[:, 1:2], x[:, 2:3]
+        return torch.cat([0.5 + 2 * (b - a), 0.5 + 2 * (c - b), 3 * (c - a).abs()], 1).clamp(0, 1)
+    return x
 print("frames", len(meta), "labelled", (lab >= 0).sum(), "per class", np.bincount(lab[lab >= 0], minlength=8), flush=True)
 
 MODEL = os.environ.get("MODEL", "vit_huge_plus_patch16_dinov3.lvd1689m")      # env MODEL: another timm ViT of the same Eva class, e.g. eva02_large_patch14_224.mim_m38m with IMG_H=224 IMG_W=392 (multiples of 14) and its own FRAMES_DIR
@@ -117,7 +128,7 @@ def raw_images(idx, arr=None):
 
 
 def batch_images(idx):
-    return (raw_images(idx) - MEAN) / STD
+    return (mot(raw_images(idx)) - MEAN) / STD
 
 
 class Net(nn.Module):
@@ -210,9 +221,9 @@ for fold in FOLDS:
             head_opt.param_groups[0]["lr"] = LR_HEAD * f
             yb = y_all[torch.from_numpy(b).to(DEVICE)]; ysoft = None
             if OPS:
-                xb, ysoft = ft2_augs.augment(fetch(b), F.one_hot(yb, len(ACTIONS)).float() if SOFT_TAB is None else SOFT_TAB[torch.from_numpy(b).to(DEVICE)], OPS); xb = (xb - MEAN) / STD
+                xb, ysoft = ft2_augs.augment(fetch(b), F.one_hot(yb, len(ACTIONS)).float() if SOFT_TAB is None else SOFT_TAB[torch.from_numpy(b).to(DEVICE)], OPS); xb = (mot(xb) - MEAN) / STD
             else:
-                xb = (fetch(b) - MEAN) / STD
+                xb = (mot(fetch(b)) - MEAN) / STD
                 if SOFT_TAB is not None: ysoft = SOFT_TAB[torch.from_numpy(b).to(DEVICE)]
             loss = F.cross_entropy(m(xb), yb if ysoft is None else ysoft, weight=w, label_smoothing=0.1)
             if AUXW > 0:
@@ -250,6 +261,6 @@ for fold in FOLDS:
         continue
     np.save(OUT / f"k{K}_f{fold}_feat_train.npy", fe_all); np.save(OUT / f"k{K}_f{fold}_val.npy", np.c_[va, pv])
     torch.save({"K": K, "blocks": {NBLK - K + i: {k: v.half().cpu() for k, v in b.state_dict().items()} for i, b in enumerate(m.train_blocks)},
-                "norm": {k: v.half().cpu() for k, v in base.norm.state_dict().items()}}, OUT / f"k{K}_f{fold}_weights.pt")
+                "norm": {k: v.half().cpu() for k, v in base.norm.state_dict().items()}, "head": {k: v.float().cpu() for k, v in m.head.state_dict().items()}}, OUT / f"k{K}_f{fold}_weights.pt")
     del m, base, opts, head_opt; torch.cuda.empty_cache(); torch.cuda.reset_peak_memory_stats()
 print("done")

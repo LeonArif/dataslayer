@@ -1,45 +1,54 @@
-/* Design tokens: palet, kaca, dan huruf mengikuti gaya data-slayer.com.
-   Hanya gaya yang disalin; logo dan gambar mereka tidak dipakai. */
+/* Design tokens: warna dan huruf mengikuti deck presentasi HONEST (pink dan biru di atas putih). */
 :root {
   /* teks */
+  --navy: #1e2766;
   --ink: #2b2742;
   --ink-dim: #5c5979;
-  --void: #fdfcff;
+  --white: #ffffff;
 
-  /* palet */
+  /* warna merek */
+  --pink: #e07bb9;
+  --pink-dark: #b03a86;
+  --pink-soft: #fce6f2;
+  --blue: #79aee5;
+  --blue-dark: #2f6fb3;
+  --blue-soft: #eaf2fb;
+
+  /* permukaan */
+  --grad-page: linear-gradient(135deg, #c3f0ff 0%, #ecd4ff 50%, #ffe9cf 100%);
+  --band: #f6f8fd;
+  --line: rgba(30, 39, 102, 0.14);
+  --line-strong: #c4cce4;
+
+  /* gaya kaca dan gradien (bentuk elemen dari desain awal) */
+  --void: #fdfcff;
   --cyan: #79aee5;
   --cyan-deep: #3d7cc0;
   --cyan-soft: #c3f0ff;
   --gold: #f5d17a;
-  --pink: #ffb6c1;
   --lilac: #cda4de;
-
-  /* kaca */
+  --glass-line: rgba(255, 255, 255, 0.8);
   --panel: rgba(255, 255, 255, 0.65);
   --panel-2: rgba(255, 255, 255, 0.85);
-  --line: rgba(255, 255, 255, 0.8);
   --blur: blur(14px);
+  --radius-lg: 1.5rem;
   --shadow: 0 18px 40px -22px rgba(110, 120, 160, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
   --shadow-soft: 0 10px 24px -14px rgba(110, 120, 160, 0.5);
-
-  /* gradien */
-  --grad-page: linear-gradient(135deg, #c3f0ff 0%, #ecd4ff 50%, #ffe9cf 100%);
   --grad-cta: linear-gradient(135deg, #c3f0ff, #79aee5);
   --grad-gold: linear-gradient(135deg, #fff1c9, #f5d17a);
   --grad-pink: linear-gradient(135deg, #ffe3ea, #ffb6c1);
-  /* batang data: sedikit lebih tegas agar terbaca di atas kaca putih */
   --bar-calm: linear-gradient(90deg, #a6dcff, #5b97d6);
   --bar-alert: linear-gradient(90deg, #ffc4cf, #ea6d95);
 
   /* huruf */
-  --font: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --head: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --body: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
   --pixel: "Press Start 2P", ui-monospace, Consolas, monospace;
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
   /* tata letak dan gerak */
-  --radius: 1rem;
-  --radius-lg: 1.5rem;
-  --section-space: clamp(3.5rem, 8vw, 6.5rem);
+  --radius: 10px;
+  --section-space: clamp(3.5rem, 8vw, 6rem);
   --page-pad: clamp(1rem, 4vw, 2.5rem);
   --max: 1120px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);

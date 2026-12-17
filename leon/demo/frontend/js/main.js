@@ -1,5 +1,5 @@
 import * as api from "./api.js";
-import { clearResult, renderModelChip, renderModelError, renderResult } from "./render.js";
+import { clearResult, renderModelError, renderModelInfo, renderResult } from "./render.js";
 
 const $ = (id) => document.getElementById(id);
 const VIDEO_RE = /\.(mp4|mov|m4v|webm|avi|mkv)$/i;
@@ -188,7 +188,7 @@ function init() {
   $("run-btn").addEventListener("click", run);
   wireDropzone();
   loadSamples();
-  api.getModel().then(renderModelChip).catch(renderModelError);
+  api.getModel().then(renderModelInfo).catch(renderModelError);
 }
 
 init();

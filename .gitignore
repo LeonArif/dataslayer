@@ -2,3 +2,10 @@ data/
 cache/
 leon/annotation/thumbs/
 leon/annotation/sheets/
+# fitur hasil ekstraksi (2.4 GB), dibuat ulang oleh notebook
+final/features/
+# model dan bobot besar (2.3 GB) serta zip untuk dikumpulkan
+final/models/
+final/models.zip
+# hasil build PPT (dibuat ulang oleh ppt/build/build_deck.js)
+ppt/dataslayer_decorated_v*.pptx
